@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A fleet of your own, as small as qemu-tool renders one: two guests, each
+  with one emulated GPU and one RDMA NIC, on an L2 network of their own.
+  Use it with the action's `xml` input, and copy it to start yours.
+
+  Every element is one qemu-tool documents in the fleet it ships,
+  qemu/stacks/rocm-golden.xml in the qemu-minimal repository. A fleet XML
+  is tied to the qemu-tool that reads it: an element a version does not
+  know is refused by name. This file reads on qemu-tool 4.x.
+-->
+<fleet xmlns="http://qemu-tool/fleet/1.0">
+
+  <vm-count>2</vm-count>
+  <vm-name-prefix>mine</vm-name-prefix>
+
+  <!-- The container images of QEMU and of the device servers. The three
+       are one build and have to stay one: QEMU and the servers speak
+       vfio-user to each other. These are the ones qemu-tool 4.0.0 ships,
+       pulled from their copy on ghcr.io: the same images by digest as the
+       docker.io ones its own fleets name, without Docker Hub's limit on
+       anonymous pulls. -->
+  <qemu-ref>ghcr.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c</qemu-ref>
+  <ernic-ref>ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c</ernic-ref>
+  <rocjitsu-ref>ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0</rocjitsu-ref>
+
+  <!-- Let a guest's NIC reach its GPU's memory, on the peer-mmio QEMU
+       above. Without it RDMA on a GPU buffer fails at its first request. -->
+  <vm-peer-mmio>true</vm-peer-mmio>
+
+  <!-- The guest image, pulled with oras, from ghcr.io like the three
+       above. A fixed tag: one that moves, such as "latest", is refused. An
+       image published with `qemu-tool
+       publish-qcow` carries its own SSH key; for any other, give the
+       action ssh-key-file and ssh-user. -->
+  <backing-ref>ghcr.io/sbates130272/qemu-tool-qcow-images:rocm-golden-20261215.g22926c9</backing-ref>
+
+  <!-- Devices per guest. At least one NIC and one GPU; the rest is optional. -->
+  <ernic-per-vm>1</ernic-per-vm>
+  <rocjitsu-per-vm>1</rocjitsu-per-vm>
+  <vm-nvme>1</vm-nvme>
+
+  <!-- No <vm-vcpus> or <vm-vmem>: the action sizes the guests from the
+       runner. Set them here and it leaves them as written. Four vCPUs is
+       the least the RDMA driver in the default guest image probes on. -->
+
+  <!-- Every guest is an overlay on one copy of the guest image; a stack
+       always starts them that way and there is nothing to set for it. -->
+  <!-- The guests' L2 network; without it there is no RDMA between them. -->
+  <ernic-tap>true</ernic-tap>
+
+</fleet>

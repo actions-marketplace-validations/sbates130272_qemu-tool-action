@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A fleet on guest images that are already on the runner: ones an earlier
+  step baked with `qemu-tool gen-vm`, or left in images-dir. It names no
+  <backing-ref>, so nothing is pulled. The guests boot <prefix>-1.qcow2,
+  <prefix>-2.qcow2, ... of images-dir, here mine-1.qcow2 and mine-2.qcow2.
+
+  Give the action, with this file:
+
+      ssh-key-file: a private key the images accept
+      ssh-user: the account, if it is not the fleet's <vm-username>
+      clean-overlays: false
+
+  clean-overlays: false is what keeps the action from deleting the images
+  before it boots them.
+-->
+<fleet xmlns="http://qemu-tool/fleet/1.0">
+
+  <vm-count>2</vm-count>
+  <vm-name-prefix>mine</vm-name-prefix>
+
+  <!-- The images qemu-tool 4.0.0 ships, from their copy on ghcr.io; this
+       file reads on qemu-tool 4.x. -->
+  <qemu-ref>ghcr.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c</qemu-ref>
+  <ernic-ref>ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c</ernic-ref>
+  <rocjitsu-ref>ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0</rocjitsu-ref>
+  <vm-peer-mmio>true</vm-peer-mmio>
+
+  <ernic-per-vm>1</ernic-per-vm>
+  <rocjitsu-per-vm>1</rocjitsu-per-vm>
+  <vm-nvme>1</vm-nvme>
+
+  <ernic-tap>true</ernic-tap>
+
+</fleet>
